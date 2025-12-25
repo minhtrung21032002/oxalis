@@ -1,10 +1,9 @@
 package com.example.oxalis;
 
-import java.io.IOException;
-import network.oxalis.ng.api.lang.OxalisContentException;
-import network.oxalis.ng.api.lang.OxalisTransmissionException;
-import network.oxalis.ng.api.outbound.TransmissionResponse;
-import network.oxalis.ng.api.outbound.TransmissionService;
+import com.example.oxalis.exception.PeppolContentException;
+import com.example.oxalis.exception.PeppolTransportException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,48 +11,32 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/send")
 public class SendController {
 
-  private final TransmissionService transmissionService;
+    private final PeppolTransmissionService peppolTransmissionService;
 
-  public SendController(TransmissionService transmissionService) {
-    this.transmissionService = transmissionService;
-  }
+    @PostMapping(consumes = "application/xml", produces = "application/json")
+    public ResponseEntity<PeppolSendResult> send(@RequestBody String xml) {
 
-  @PostMapping(consumes = "application/xml")
-  public ResponseEntity<String> send(@RequestBody String xml) {
-    try {
-      InputStream payload =
-          new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
+        try (InputStream payload = new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))) {
 
-      TransmissionResponse response =
-          transmissionService.send(payload);
+            PeppolSendResult result = peppolTransmissionService.send(payload);
 
-      return ResponseEntity.ok(
-          response.getTransmissionIdentifier().toString()
-      );
+            return ResponseEntity.ok(result);
+
+        } catch (PeppolContentException e) {
+            return ResponseEntity.badRequest().build();
+
+        } catch (PeppolTransportException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
+
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
-    catch (OxalisContentException | IOException | OxalisTransmissionException e) {
-      e.printStackTrace();
-      return ResponseEntity.ok("ok");
-//      return ResponseEntity.badRequest().body(
-//          "CONTENT_ERROR: " + e.getMessage()
-//      );
-//    } catch (OxalisTransmissionException e) {
-//      return ResponseEntity.internalServerError().body(
-//          "TRANSMISSION_ERROR: " + e.getMessage()
-//      );
-//    } catch (IOException e) {
-//      return ResponseEntity.internalServerError().body(
-//          "IO_ERROR: " + e.getMessage()
-//      );
-//    } catch (Exception e) {
-//      return ResponseEntity.internalServerError().body(
-//          "UNEXPECTED_ERROR: " + e.getMessage()
-//      );
-    }
-  }
 
 }
