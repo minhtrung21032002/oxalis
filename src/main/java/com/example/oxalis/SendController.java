@@ -29,12 +29,15 @@ public class SendController {
             return ResponseEntity.ok(result);
 
         } catch (PeppolContentException e) {
+            e.printStackTrace();
             return ResponseEntity.badRequest().build();
 
         } catch (PeppolTransportException e) {
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
 
         } catch (Exception e) {
+            e.printStackTrace();
             return ResponseEntity.internalServerError().build();
         }
     }
