@@ -1,4 +1,4 @@
-package com.example.oxalis;
+package main.java.com.example.oxalis;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
